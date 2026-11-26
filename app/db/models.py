@@ -1,6 +1,7 @@
 import enum
 import uuid
 from datetime import datetime
+from decimal import Decimal
 
 from sqlalchemy import BigInteger, DateTime, Enum, Identity, Numeric, String, func
 from sqlalchemy.dialects.postgresql import JSONB
