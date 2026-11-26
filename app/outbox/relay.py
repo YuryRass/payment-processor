@@ -75,7 +75,7 @@ async def run() -> None:
                 backoff = min(backoff * 2, settings.outbox_max_backoff_seconds)
                 await asyncio.sleep(backoff)
     finally:
-        await broker.close()
+        await broker.stop()
 
 
 if __name__ == "__main__":

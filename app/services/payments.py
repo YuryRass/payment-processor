@@ -1,8 +1,10 @@
 import hashlib
 import json
 from decimal import Decimal
+from uuid import UUID
 
-from sqlalchemy import insert, select
+from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.schemas import PaymentCreateRequest
@@ -57,10 +59,12 @@ async def create_payment(
         OutboxMessage(event_type="payment.created", payload={"payment_id": str(payment_id)})
     )
     await session.commit()
-    return await session.get(Payment, payment_id), False
+    payment = await session.get(Payment, payment_id)
+    assert payment is not None
+    return payment, False
 
 
-async def get_payment(session: AsyncSession, payment_id) -> Payment:
+async def get_payment(session: AsyncSession, payment_id: UUID) -> Payment:
     payment = await session.get(Payment, payment_id)
     if payment is None:
         raise PaymentNotFoundError()

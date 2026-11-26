@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from decimal import Decimal
+from typing import Any
 from uuid import UUID
 
 from pydantic import AnyHttpUrl, BaseModel, Field, field_validator
@@ -14,15 +15,16 @@ class PaymentCreateRequest(BaseModel):
     amount: Decimal
     currency: Currency
     description: str | None = Field(default=None, max_length=255)
-    metadata: dict = Field(default_factory=dict)
+    metadata: dict[str, Any] = Field(default_factory=dict)
     webhook_url: AnyHttpUrl
 
     @field_validator("amount")
     @classmethod
     def validate_amount(cls, value: Decimal) -> Decimal:
-        if value <= 0:
+        if not value.is_finite() or value <= 0:
             raise ValueError("amount must be greater than 0")
-        if value.as_tuple().exponent < -2:
+        exponent = value.as_tuple().exponent
+        if isinstance(exponent, int) and exponent < -2:
             raise ValueError("amount must have at most 2 decimal places")
         return value
 
@@ -38,7 +40,7 @@ class PaymentDetailResponse(BaseModel):
     amount: str
     currency: Currency
     description: str | None
-    metadata: dict
+    metadata: dict[str, Any]
     status: PaymentStatus
     idempotency_key: str
     webhook_url: str

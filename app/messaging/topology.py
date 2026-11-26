@@ -1,6 +1,6 @@
 import aio_pika
 from faststream.rabbit import ExchangeType, RabbitExchange, RabbitQueue
-from faststream.rabbit.schemas.queue import QueueType
+from faststream.rabbit.schemas.queue import QueueType, QuorumQueueArgs
 
 PAYMENTS_EXCHANGE = "payments"
 PAYMENTS_QUEUE = "payments.new"
@@ -12,7 +12,7 @@ DLQ_ROUTING_KEY = "payments.new.dlq"
 
 RETRY_EXCHANGE = "payments.retry"
 
-MAIN_QUEUE_ARGS = {
+MAIN_QUEUE_ARGS: QuorumQueueArgs = {
     "x-dead-letter-exchange": DLX_EXCHANGE,
     "x-dead-letter-routing-key": DLQ_ROUTING_KEY,
 }
@@ -56,7 +56,13 @@ async def declare_topology(
     await dlq.bind(dlx, routing_key=DLQ_ROUTING_KEY)
 
     main_queue = await channel.declare_queue(
-        PAYMENTS_QUEUE, durable=True, arguments={**MAIN_QUEUE_ARGS, "x-queue-type": "quorum"}
+        PAYMENTS_QUEUE,
+        durable=True,
+        arguments={
+            "x-queue-type": "quorum",
+            "x-dead-letter-exchange": DLX_EXCHANGE,
+            "x-dead-letter-routing-key": DLQ_ROUTING_KEY,
+        },
     )
     await main_queue.bind(payments, routing_key=PAYMENTS_ROUTING_KEY)
 
